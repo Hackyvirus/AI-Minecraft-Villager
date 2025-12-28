@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BNB – AI Minecraft Villager</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="scene">
+
+    <div class="left" id="steve">
+        <img src="/static/steve.png" class="character">
+        <p>Steve</p>
+    </div>
+
+    <div class="container">
+        <h1>🟩 BNB Department</h1>
+        <h2>AI Minecraft Villager</h2>
+
+        <div id="chat-box"></div>
+
+        <select id="language">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+            <option value="mr">मराठी</option>
+        </select>
+
+        <input id="user-input" placeholder="Ask the Villager..." />
+        <button onclick="sendMessage()">Craft Answer</button>
+    </div>
+
+    <div class="right" id="villager">
+        <img src="/static/villager.png" class="character">
+        <p>Villager</p>
+    </div>
+
+</div>
+
+<script>
+let currentAudio = null;
+
+function sendMessage() {
+    const input = document.getElementById("user-input");
+    const msg = input.value.trim();
+    const lang = document.getElementById("language").value;
+    const chatBox = document.getElementById("chat-box");
+
+    if (!msg) return;
+
+    chatBox.innerHTML += `<div class="user">You: ${msg}</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    document.getElementById("steve").classList.add("talking");
+
+    fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg, language: lang })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        document.getElementById("steve").classList.remove("talking");
+        document.getElementById("villager").classList.add("talking");
+
+        chatBox.innerHTML += `<div class="villager">Villager: ${data.reply}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        if (currentAudio) {
+            currentAudio.pause();
+            currentAudio.currentTime = 0;
+        }
+
+        currentAudio = new Audio(data.audio);
+        currentAudio.play();
+
+        currentAudio.onended = () => {
+            document.getElementById("villager").classList.remove("talking");
+        };
+    })
+    .catch(() => {
+        chatBox.innerHTML += `<div style="color:red">Error occurred</div>`;
+        document.getElementById("steve").classList.remove("talking");
+    });
+
+    input.value = "";
+}
+
+document.getElementById("user-input").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>
